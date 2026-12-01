@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// Product moderation history
+// Product moderation history.
 const moderationHistorySchema = new mongoose.Schema(
     {
         action: {
@@ -26,7 +26,7 @@ const moderationHistorySchema = new mongoose.Schema(
             maxlength: 2000,
         },
 
-        // Preserve proposed or changed fields for audit purposes
+        // Preserve proposed or changed fields for audit purposes.
         changes: {
             type: mongoose.Schema.Types.Mixed,
             default: null,
@@ -52,10 +52,10 @@ const moderationHistorySchema = new mongoose.Schema(
     }
 );
 
-// Product Schema
+// Product schema.
 const productSchema = new mongoose.Schema(
     {
-        // Unique public product reference
+        // Unique public product reference.
         productId: {
             type: String,
             required: true,
@@ -90,12 +90,14 @@ const productSchema = new mongoose.Schema(
             default: "Others",
         },
 
+        // Rental price for one day.
         pricePerDay: {
             type: Number,
             required: true,
             min: 0,
         },
 
+        // Rental price for one hour.
         pricePerHour: {
             type: Number,
             default: null,
@@ -108,12 +110,14 @@ const productSchema = new mongoose.Schema(
             min: 0,
         },
 
+        // Refundable deposit amount.
         deposit: {
             type: Number,
             default: 0,
             min: 0,
         },
 
+        // Product's allowed availability period.
         availability: {
             startDate: {
                 type: Date,
@@ -126,6 +130,7 @@ const productSchema = new mongoose.Schema(
             },
         },
 
+        // Product owner.
         owner: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
@@ -133,7 +138,7 @@ const productSchema = new mongoose.Schema(
             index: true,
         },
 
-        // Admin review of initial product
+        // Admin review of initial product.
         reviewedBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
@@ -165,17 +170,32 @@ const productSchema = new mongoose.Schema(
             },
         },
 
+        // Product images.
         images: {
             type: [String],
             default: ["/images/default-product.png"],
         },
 
+        // Whether the lender currently makes this product available.
         isAvailable: {
             type: Boolean,
             default: true,
         },
 
-        // Lender's proposed update
+        // ==================================================
+        // RENTAL BOOKING CONCURRENCY CONTROL
+        // ==================================================
+
+        // Incremented atomically during rental transactions.
+        // Helps coordinate concurrent booking requests
+        // for the same product.
+        bookingRevision: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+
+        // Lender's proposed update.
         pendingChanges: {
             type: mongoose.Schema.Types.Mixed,
             default: null,
@@ -204,6 +224,7 @@ const productSchema = new mongoose.Schema(
             default: null,
         },
 
+        // Product approval status.
         approvalStatus: {
             type: String,
             enum: [
@@ -218,7 +239,12 @@ const productSchema = new mongoose.Schema(
 
         condition: {
             type: String,
-            enum: ["new", "like new", "good", "used"],
+            enum: [
+                "new",
+                "like new",
+                "good",
+                "used",
+            ],
             default: "good",
         },
 
@@ -228,7 +254,10 @@ const productSchema = new mongoose.Schema(
             maxlength: 2000,
         },
 
-        // Soft deletion
+        // ==================================================
+        // SOFT DELETION
+        // ==================================================
+
         isDeleted: {
             type: Boolean,
             default: false,
@@ -252,7 +281,7 @@ const productSchema = new mongoose.Schema(
             maxlength: 2000,
         },
 
-        // Auditable moderation history
+        // Auditable moderation history.
         moderationHistory: {
             type: [moderationHistorySchema],
             default: [],
@@ -263,30 +292,40 @@ const productSchema = new mongoose.Schema(
     }
 );
 
-// Indexes
+// ======================================================
+// INDEXES
+// ======================================================
+
+// Product approval, availability and deletion status.
 productSchema.index({
     approvalStatus: 1,
     isAvailable: 1,
     isDeleted: 1,
 });
 
+// Owner's products sorted by creation date.
 productSchema.index({
     owner: 1,
     createdAt: -1,
 });
 
+// Category and location filtering.
 productSchema.index({
     category: 1,
     "location.city": 1,
 });
 
+// Search products by text.
 productSchema.index({
     title: "text",
     description: "text",
     altNames: "text",
 });
 
-// Model
-const Product = mongoose.model("Product", productSchema);
+// Create the Product model.
+const Product = mongoose.model(
+    "Product",
+    productSchema
+);
 
 export default Product;

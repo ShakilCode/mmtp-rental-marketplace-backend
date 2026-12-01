@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { randomBytes } from "crypto";
 
-import Product from "../models/product.js";
+import Product from "../models/productModel.js";
 import User from "../models/userModel.js";
 
 
